@@ -2,44 +2,35 @@
 
 namespace App\Http\Controllers;
 
-use App\Jobs\ProcessAssistanceRequest;
-use App\Models\AssistanceRequest;
+use App\Application\Assistance\Services\AssignTechnicianService;
+use App\Application\Assistance\Services\CreateAssistanceRequestService;
+use App\Application\Assistance\Services\ListAssistanceRequestsService;
+use App\Domain\Assistance\Repositories\AssistanceRequestRepositoryInterface;
+use App\Http\Requests\AssignTechnicianRequest;
+use App\Http\Requests\StoreAssistanceRequestRequest;
 use Illuminate\Http\Request;
 
 class AssistanceRequestController extends Controller
 {
+    public function __construct(
+        private readonly CreateAssistanceRequestService $createAssistanceRequestService,
+        private readonly AssignTechnicianService $assignTechnicianService,
+        private readonly ListAssistanceRequestsService $listAssistanceRequestsService,
+        private readonly AssistanceRequestRepositoryInterface $assistanceRequestRepository,
+    ) {}
+
     public function index(Request $request)
     {
-        $query = AssistanceRequest::with('provider')->orderByDesc('id');
+        $requests = $this->listAssistanceRequestsService->execute($request->status);
 
-        if ($request->has('status') && $request->status !== '') {
-            $query->where('status', $request->status);
-        }
-
-        return response()->json($query->get());
+        return response()->json($requests);
     }
 
-    public function store(Request $request)
+    public function store(StoreAssistanceRequestRequest $request)
     {
-        $validated = $request->validate([
-            'client_name' => 'required|string|max:255',
-            'vehicle_plate' => 'required|string|max:20',
-            'location' => 'required|string|max:255',
-            'description' => 'required|string',
-            'provider_id' => 'required|exists:providers,id',
-        ]);
-
-        $assistanceRequest = AssistanceRequest::create([
-            'client_name' => $validated['client_name'],
-            'vehicle_plate' => $validated['vehicle_plate'],
-            'location' => $validated['location'],
-            'description' => $validated['description'],
-            'provider_id' => $validated['provider_id'],
-            'status' => 'pending',
-            'assigned_technician' => null,
-        ]);
-
-        ProcessAssistanceRequest::dispatch($assistanceRequest->id);
+        $assistanceRequest = $this->createAssistanceRequestService->execute(
+            $request->validated()
+        );
 
         return response()->json([
             'message' => 'Solicitud recibida y en proceso',
@@ -50,26 +41,21 @@ class AssistanceRequestController extends Controller
 
     public function show(string $id)
     {
-        $assistanceRequest = AssistanceRequest::with('provider')->findOrFail($id);
+        $assistanceRequest = $this->assistanceRequestRepository->findById((int) $id);
 
         return response()->json($assistanceRequest);
     }
 
-    public function assignTechnician(Request $request, string $id)
+    public function assignTechnician(AssignTechnicianRequest $request, string $id)
     {
-        $validated = $request->validate([
-            'assigned_technician' => 'required|string|max:255',
-        ]);
-
-        $assistanceRequest = AssistanceRequest::findOrFail($id);
-
-        $assistanceRequest->update([
-            'assigned_technician' => $validated['assigned_technician'],
-        ]);
+        $assistanceRequest = $this->assignTechnicianService->execute(
+            (int) $id,
+            $request->validated()['assigned_technician']
+        );
 
         return response()->json([
             'message' => 'Técnico asignado correctamente',
-            'request' => $assistanceRequest->load('provider'),
+            'request' => $assistanceRequest,
         ]);
     }
 }

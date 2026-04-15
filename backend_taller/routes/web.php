@@ -2,11 +2,9 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AssistanceRequestController;
-use App\Models\Provider;
+use App\Http\Controllers\ProviderController;
 
-Route::get('/providers', function () {
-    return response()->json(Provider::orderBy('name')->get());
-});
+Route::get('/providers', [ProviderController::class, 'index']);
 
 Route::get('/assistance-requests', [AssistanceRequestController::class, 'index']);
 Route::post('/assistance-requests', [AssistanceRequestController::class, 'store']);

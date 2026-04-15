@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Domain\Assistance\Repositories\AssistanceRequestRepositoryInterface;
+use App\Domain\Provider\Repositories\ProviderRepositoryInterface;
+use App\Infrastructure\Persistence\Repositories\EloquentAssistanceRequestRepository;
+use App\Infrastructure\Persistence\Repositories\EloquentProviderRepository;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 use Throwable;
@@ -10,7 +14,15 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->bind(
+            AssistanceRequestRepositoryInterface::class,
+            EloquentAssistanceRequestRepository::class
+        );
+
+        $this->app->bind(
+            ProviderRepositoryInterface::class,
+            EloquentProviderRepository::class
+        );
     }
 
     public function boot(): void

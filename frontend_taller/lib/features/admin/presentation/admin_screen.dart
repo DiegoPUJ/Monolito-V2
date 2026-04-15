@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'models/assistance_request.dart';
-import 'services/assistance_service.dart';
+import '../../../models/assistance_request.dart';
+import '../../../services/assistance_service.dart';
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -155,11 +155,13 @@ class _AdminScreenState extends State<AdminScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Solicitud #${request.id}',
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                )),
+            Text(
+              'Solicitud #${request.id}',
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
             const SizedBox(height: 8),
             Text('Cliente: ${request.clientName}'),
             Text('Placa: ${request.vehiclePlate}'),

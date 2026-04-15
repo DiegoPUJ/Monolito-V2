@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Models\AssistanceRequest;
+use App\Domain\Assistance\Repositories\AssistanceRequestRepositoryInterface;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -10,27 +10,22 @@ class ProcessAssistanceRequest implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public int $assistanceRequestId)
-    {
-    }
+    public function __construct(
+        public int $assistanceRequestId
+    ) {}
 
-    public function handle(): void
-    {
-        $request = AssistanceRequest::find($this->assistanceRequestId);
-
-        if (!$request) {
-            return;
-        }
-
-        $request->update([
-            'status' => 'processing',
-        ]);
+    public function handle(
+        AssistanceRequestRepositoryInterface $assistanceRequestRepository
+    ): void {
+        $assistanceRequestRepository->updateStatus(
+            $this->assistanceRequestId,
+            'processing'
+        );
 
         sleep(30);
 
-        $request->update([
-            'status' => 'completed',
-            'processed_at' => now(),
-        ]);
+        $assistanceRequestRepository->markAsCompleted(
+            $this->assistanceRequestId
+        );
     }
 }
